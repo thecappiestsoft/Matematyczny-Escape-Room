@@ -97,7 +97,7 @@ export default function App() {
           {screen.name === 'result' && <ResultsScreen report={screen.report} achievements={screen.achievements} scenarioId={screen.scenarioId} />}
           {inGame && sc && <GameScreen key={game.id} initial={game} scenario={sc} />}
         </main>
-        <footer className="app-footer">© 2026 CappySoft.pl</footer>
+        <footer className="app-footer"><a href="https://cappysoft.pl" target="_blank" rel="noopener" style={{ color: 'inherit', textDecoration: 'none' }}>© 2026 CappySoft.pl</a></footer>
       </div>
     </AppContext.Provider>
   );
