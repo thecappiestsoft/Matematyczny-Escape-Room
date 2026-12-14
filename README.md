@@ -1,5 +1,7 @@
 # Matematyczny Escape Room
 
+🌐 **Opis, zrzuty ekranu i wskazówki dla nauczycieli:** [Matematyczny Escape Room na CappySoft.pl](https://cappysoft.pl/2026/11/08/matematyczny-escape-room/)
+
 Edukacyjna gra przygodowa typu point-and-click do nauki matematyki (SP / LO / Technikum).
 React + TypeScript + Vite, grafika SVG, zapis w localStorage. © 2026 CappySoft.pl
 
