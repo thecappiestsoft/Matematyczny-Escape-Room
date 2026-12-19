@@ -7,7 +7,7 @@ React + TypeScript + Vite, grafika SVG, zapis w localStorage. © 2026 CappySoft.
 
 ## Zagraj
 
-https://thecappiestsoft.github.io/Matematyczny-Escape-Room/
+https://app.cappysoft.pl/Matematyczny-Escape-Room/
 
 ## Uruchomienie
 
