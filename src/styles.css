@@ -682,3 +682,47 @@ html.high-contrast[data-theme="light"] .btn { border-color: #182031; }
 .lock-icon { font-size: 1.2rem; line-height: 1.3; }
 .lock-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .attempt-note { display: block; margin-top: 4px; }
+
+/* ----------------------- pokój: drużyny na własnych telefonach ----------------------- */
+.kr-box {
+  --kr-bg: var(--panel-bg); --kr-fg: var(--text); --kr-accent: var(--accent); --kr-accent-fg: #1a1406; --kr-muted: var(--muted);
+  --kr-error: var(--bad); --kr-line: var(--line); --kr-radius: 10px; --kr-font: 1rem/1.45 var(--font);
+}
+.lesson-room .btn-row { align-items: center; }
+.lesson-room .kr-box { margin: 12px 0; }
+button.room-code { color: var(--text); cursor: pointer; min-height: 44px; font-size: 1.05rem; }
+.lesson-people { margin-top: 12px; }
+.lesson-people summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; color: var(--muted); }
+.lesson-paused { color: var(--accent-text); }
+.lesson-progress { display: inline-flex; gap: 4px; vertical-align: middle; }
+.lesson-progress i { width: 20px; height: 12px; border-radius: 3px; border: 2px solid var(--line-strong); }
+.lesson-progress i.in { border-color: var(--accent-line); }
+.lesson-progress i.on { border-color: var(--good); background: var(--good); }
+.room-back { position: fixed; right: 14px; bottom: 14px; z-index: 30; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: var(--accent); color: #1a1406; font-weight: 600; cursor: pointer; box-shadow: var(--shadow); }
+.inventory-team { white-space: nowrap; }
+.pause-overlay { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; text-align: center; padding: 20px; background: rgba(3, 5, 10, 0.88); color: #eef1f7; }
+.pause-overlay strong { font-family: var(--font-title); font-size: 2.4rem; }
+.guest { max-width: 640px; margin: 0 auto; }
+.guest-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; color: var(--muted); }
+.guest h1 { font-family: var(--font-title); font-size: 1.8rem; line-height: 1.2; margin: 0 0 10px; overflow-wrap: anywhere; }
+.guest-teams { display: grid; gap: 10px; margin-top: 14px; }
+.guest-teams .btn { justify-content: space-between; min-height: 60px; text-align: left; overflow-wrap: anywhere; }
+.guest-teams .btn[aria-pressed='true'] { border-color: var(--accent-line); }
+.guest-scenario { display: grid; gap: 8px; margin: 14px 0; }
+.guest-scenario .thumb { width: 100%; height: auto; border-radius: 10px; display: block; }
+.guest-scenario div { display: grid; }
+.guest-tips { padding-left: 1.2em; display: grid; gap: 6px; }
+.guest-offline { position: fixed; left: 0; right: 0; top: 0; z-index: 150; margin: 0; padding: 6px 12px; text-align: center; background: var(--warn); color: #1a1406; }
+/* telefon trzymany poziomo: jeden niski pasek, żeby scena i ekwipunek zmieściły się na ekranie */
+@media (orientation: landscape) and (max-height: 480px) {
+  .hud { flex-wrap: nowrap; padding: 2px 8px; }
+  .hud-center { order: 0; width: auto; gap: 6px; }
+  .hud-timer, .hud-score { font-size: 0.95rem; padding: 2px 8px; }
+  .hud-level, .hud-timer small, .hud-scenario, .inventory-title { display: none; }
+  .hud-right { flex-wrap: nowrap; }
+  .btn--hud span { display: none; }
+  .inventory { padding: 2px 8px; }
+  .room-banner { font-size: 0.8rem; }
+  .game { height: 100dvh; min-height: 0; }
+  .app-footer { flex: none; }
+}

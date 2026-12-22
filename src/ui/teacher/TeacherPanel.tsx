@@ -125,7 +125,7 @@ function ClassSetup() {
       </section>
       <section className="panel">
         <h2>{tx('Drużyny', 'Teams')}</h2>
-        <p className="muted small">{tx('W wersji podstawowej drużyny grają kolejno na jednym urządzeniu (np. na tablicy interaktywnej).', 'In this version teams take turns on one device (e.g. an interactive whiteboard).')}</p>
+        <p className="muted small">{tx('Drużyny grają kolejno na jednym urządzeniu (np. na tablicy interaktywnej) albo wszystkie naraz na własnych telefonach. Wybierzesz to na tablicy lekcji.', 'Teams take turns on one device (e.g. an interactive whiteboard) or all play at once on their own phones. You choose on the lesson board.')}</p>
         <ul className="team-list">
           {teams.map((t, i) => (
             <li key={i}>
@@ -145,7 +145,7 @@ function ClassSetup() {
           <ul className="session-list">
             {sessions.map((s) => (
               <li key={s.id}>
-                <div><strong>{s.name}</strong> <span className="muted">– {app.getScenario(s.scenarioId)?.title}, {LEVEL_SHORT[s.level]}, {tx('drużyn', 'teams')}: {s.teams.length}, {tx('kod', 'code')}: {s.roomCode}</span></div>
+                <div><strong>{s.name}</strong> <span className="muted">– {app.getScenario(s.scenarioId)?.title}, {LEVEL_SHORT[s.level]}, {tx('drużyn', 'teams')}: {s.teams.length}</span></div>
                 <div className="btn-row">
                   <button className="btn btn--small" onClick={() => app.go({ name: 'classBoard', sessionId: s.id })}>{tx('Otwórz tablicę', 'Open scoreboard')}</button>
                   <ConfirmButton className="btn btn--small btn--danger" label={tx('Usuń', 'Delete')} onConfirm={() => { repo.deleteClassSession(s.id); app.go({ name: 'teacher', tab: 'class' }); }} />
@@ -336,7 +336,7 @@ function ExportTab() {
       <input type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importScenario(f); }} />
       {msg && <p role="status">{msg}</p>}
       <h2>{tx('Rozgrywka sieciowa', 'Network play')}</h2>
-      <p className="muted">{tx('Każda lekcja otrzymuje już kod pokoju. Architektura (moduł net/transport.ts) jest przygotowana tak, by w kolejnej wersji uczniowie mogli dołączać z własnych urządzeń po tym kodzie, a wyniki spływały na tablicę nauczyciela na żywo.', 'Each lesson already gets a room code. The architecture (net/transport.ts module) is ready for a future version in which pupils join from their own devices with this code and results reach the teacher’s scoreboard live.')}</p>
+      <p className="muted">{tx('Na tablicy lekcji otwórz pokój: drużyny dołączą z telefonów kodem albo kodem QR, a punkty i postęp zobaczysz na żywo. Treść jest szyfrowana, a nikt nie zakłada konta. Potrzebny jest internet i otwarta karta z tablicą.', 'Open a room on the lesson board: teams join from their phones with a code or QR code, and you see points and progress live. The content is encrypted and nobody creates an account. You need internet access and the board tab must stay open.')}</p>
     </section>
   );
 }

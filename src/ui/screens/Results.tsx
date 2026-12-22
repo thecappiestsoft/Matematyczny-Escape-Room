@@ -57,14 +57,14 @@ export function ReportBody({ report }: { report: GameReport }) {
   );
 }
 
-export function ResultsScreen({ report, achievements, scenarioId }: { report: GameReport; achievements: string[]; scenarioId: string }) {
+export function ResultsScreen({ report, achievements, scenarioId, onLeave }: { report: GameReport; achievements: string[]; scenarioId: string; /** telefon ucznia w pokoju: zamiast menu gry wyjście z pokoju */ onLeave?: () => void }) {
   const app = useApp();
   const won = report.status === 'won';
   const sc = app.getScenario(scenarioId);
   const isClass = report.mode === 'class' && report.classSessionId;
   return (
     <div className="screen results">
-      <TopBar title={won ? `🎉 ${tx('Ucieczka udana!', 'You escaped!')}` : tx('Koniec rozgrywki', 'Game over')} onBack={() => app.go({ name: 'home' })} />
+      <TopBar title={won ? `🎉 ${tx('Ucieczka udana!', 'You escaped!')}` : tx('Koniec rozgrywki', 'Game over')} onBack={onLeave ? undefined : () => app.go({ name: 'home' })} />
       <section className="panel result-hero">
         <div className="result-main">
           <small>{report.scenarioTitle} • {LEVEL_NAMES[report.level as Level]}{report.teamName ? ` • ${tx('drużyna', 'team')} ${report.teamName}` : ''}</small>
@@ -92,15 +92,15 @@ export function ResultsScreen({ report, achievements, scenarioId }: { report: Ga
       )}
       <ReportBody report={report} />
       <div className="btn-row center">
-        {isClass ? <button className="btn btn--primary btn--big" onClick={() => app.go({ name: 'classBoard', sessionId: report.classSessionId! })}>{tx('Wróć do tablicy wyników klasy', 'Back to the class scoreboard')}</button> : (
+        {onLeave ? <button className="btn" onClick={onLeave}>{tx('Wyjdź z pokoju', 'Leave the room')}</button> : isClass ? <button className="btn btn--primary btn--big" onClick={() => app.go({ name: 'classBoard', sessionId: report.classSessionId! })}>{tx('Wróć do tablicy wyników klasy', 'Back to the class scoreboard')}</button> : (
           <>
             {sc && <button className="btn btn--primary" onClick={() => app.go({ name: 'setup', mode: report.mode === 'timed' ? 'timed' : 'quick', scenarioId: sc.id })}>{tx('Zagraj ponownie', 'Play again')}</button>}
             {report.mode === 'campaign' && <button className="btn btn--primary" onClick={() => app.go({ name: 'campaign' })}>{tx('Dalej w kampanii', 'Continue the campaign')} →</button>}
           </>
         )}
-        {!EMBEDDED && <button className="btn" onClick={() => window.print()}>🖨️ {tx('Drukuj raport', 'Print report')}</button>}
+        {!EMBEDDED && !onLeave && <button className="btn" onClick={() => window.print()}>🖨️ {tx('Drukuj raport', 'Print report')}</button>}
         {!EMBEDDED && <button className="btn" onClick={() => downloadFile(`raport-${report.scenarioId}-${report.date.slice(0, 10)}.txt`, reportToText(report), 'text/plain;charset=utf-8')}>⬇️ {tx('Pobierz raport', 'Download report')}</button>}
-        <button className="btn" onClick={() => app.go({ name: 'home' })}>{tx('Menu główne', 'Main menu')}</button>
+        {!onLeave && <button className="btn" onClick={() => app.go({ name: 'home' })}>{tx('Menu główne', 'Main menu')}</button>}
       </div>
     </div>
   );

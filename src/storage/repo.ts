@@ -38,7 +38,7 @@ export interface ClassSession {
   timeoutBehavior: TimeoutBehavior;
   topics: string[];
   teams: ClassTeam[];
-  /** kod pokoju – przygotowanie pod rozgrywkę sieciową */
+  /** oznaczenie lekcji w nazwach plików (to nie jest kod dołączania) */
   roomCode: string;
   status: 'setup' | 'running' | 'finished';
 }

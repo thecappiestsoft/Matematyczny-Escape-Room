@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppContext, type AppCtx, type Screen } from './app/context';
 import { setMuted } from './audio/sound';
 import { builtinScenarios } from './data/scenarios';
 import { setLang, tx, type Lang } from './i18n';
 import { newGame, type GameState } from './engine/game';
+import { bootRoom, liveSessionId, setFinder, useRoom } from './net/room';
 import { repo, type AppSettings } from './storage/repo';
 import type { Scenario, SessionConfig } from './types';
 import { GameScreen } from './ui/game/GameScreen';
+import { GuestApp } from './ui/room/GuestApp';
+import { RoomDialogs } from './ui/room/RoomDialogs';
 import { CampaignScreen } from './ui/screens/Campaign';
 import { HistoryScreen } from './ui/screens/History';
 import { HomeScreen } from './ui/screens/Home';
@@ -75,6 +78,17 @@ export default function App() {
     go({ name: 'game' });
   }, [go]);
 
+  /* pokój klasy: powrót po odświeżeniu i link z kodem */
+  const room = useRoom();
+  const booted = useRef(false);
+  useEffect(() => {
+    setFinder(getScenario);
+    if (booted.current) return;
+    booted.current = true;
+    void bootRoom(getScenario).then((lesson) => { if (lesson) go({ name: 'classBoard', sessionId: lesson }); });
+  }, [getScenario, go]);
+  const lesson = liveSessionId();
+
   const ctx: AppCtx = {
     settings, updateSettings, switchLang, screen, go, scenarios,
     refreshScenarios: () => setCustom(repo.getCustomScenarios()),
@@ -88,6 +102,7 @@ export default function App() {
     <AppContext.Provider value={ctx}>
       <div className={`app ${inGame ? 'app--game' : ''}`} key={settings.lang}>
         <main className="app-main" id="main">
+          {room.guest ? <GuestApp guest={room.guest} /> : <>
           {screen.name === 'home' && <HomeScreen />}
           {screen.name === 'setup' && <SetupScreen mode={screen.mode} preselect={screen.scenarioId} />}
           {screen.name === 'campaign' && <CampaignScreen />}
@@ -96,6 +111,9 @@ export default function App() {
           {screen.name === 'classBoard' && <ClassBoard sessionId={screen.sessionId} />}
           {screen.name === 'result' && <ResultsScreen report={screen.report} achievements={screen.achievements} scenarioId={screen.scenarioId} />}
           {inGame && sc && <GameScreen key={game.id} initial={game} scenario={sc} />}
+          {lesson && room.host && screen.name !== 'classBoard' && !inGame && <button className="room-back" onClick={() => go({ name: 'classBoard', sessionId: lesson })}>📱 {tx('Pokój', 'Room')} <b>{room.host.displayCode}</b></button>}
+          </>}
+          <RoomDialogs />
         </main>
         <footer className="app-footer"><a href="https://cappysoft.pl" target="_blank" rel="noopener" style={{ color: 'inherit', textDecoration: 'none' }}>© 2026 CappySoft.pl</a></footer>
       </div>

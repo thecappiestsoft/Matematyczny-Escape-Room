@@ -39,9 +39,23 @@ npm test             # automatyczne przejście wszystkich scenariuszy na wszystk
   wykresy/tabele/figury/zegar/liczby egipskie.
 - Ekwipunek, dziennik wskazówek, mapa, 3 poziomy podpowiedzi, czas, punktacja, raport edukacyjny, osiągnięcia.
 - Motyw jasny i ciemny (przełącznik ze słońcem i księżycem na ekranie startowym i w menu gry), dwa języki: PL i EN.
-- Tryby: szybka gra, kampania, wyzwanie na czas, tryb klasowy (drużyny na jednym urządzeniu, kod pokoju).
+- Tryby: szybka gra, kampania, wyzwanie na czas, tryb klasowy (drużyny kolejno na jednym urządzeniu albo wszystkie naraz na telefonach).
 - Panel nauczyciela: lekcja, analiza błędów, klucz odpowiedzi, punktacja, eksport CSV/JSON, import, edytor scenariuszy
   z automatycznym sprawdzaniem grywalności, widok prezentacyjny.
+
+## Lekcja z telefonami
+
+1. Tryb klasowy → utwórz lekcję → **Otwórz pokój**. Uczniowie dołączają kodem albo kodem QR i wybierają drużynę.
+2. **Start dla wszystkich.** Drużyna gra w jedną wspólną grę na jednym lub kilku urządzeniach: ekwipunek, dziennik, podpowiedzi, punkty i czas są wspólne, ale każda osoba może być w innym pomieszczeniu.
+3. Tablica pokazuje na żywo punkty, czas, zagadki i ukończone pomieszczenia. Można zatrzymać zegary wszystkim, zakończyć grę i zacząć następną w tym samym pokoju. Drużyny bez telefonów grają po kolei przy komputerze.
+
+Działają też scenariusze z edytora nauczyciela. Spóźnione osoby dołączają w trakcie, a po odświeżeniu strony gra wraca po obu stronach.
+
+**Ograniczenia:** potrzebny jest internet (bez pokoju gra działa offline), karta z tablicą musi być otwarta. Treść jest szyfrowana i idzie przez publiczne przekaźniki albo bezpośrednio między urządzeniami; przekaźniki widzą adresy IP i godziny. Nie ma kont ani nazwisk, pseudonimy są losowane. Rozwiązania są w kodzie strony, więc wprawna osoba je znajdzie: to gra, a nie sprawdzian. Nie sprawdzono na prawdziwych telefonach, w Safari ani w sieci szkolnej.
+
+```bash
+npm run build:single && node scripts/room-test.cjs   # Chrome lub Edge, bez internetu
+```
 
 ## Architektura
 
@@ -52,7 +66,9 @@ src/engine/game.ts        silnik: interakcje, zamki, przedmioty, czas, punkty (c
 src/engine/answers.ts     sprawdzanie odpowiedzi
 src/engine/report.ts      raport edukacyjny; achievements.ts – osiągnięcia; validate.ts – automatyczny tester
 src/storage/repo.ts       interfejs Repository + LocalRepository (łatwa wymiana na backend)
-src/net/transport.ts      interfejs pod grę sieciową w trybie klasowym (kod pokoju)
+src/engine/actions.ts     ruchy gracza jako dane i sprawdzanie ruchów z sieci
+src/net/transport.ts      zapis wyników lekcji
+src/net/room.ts           pokój klasy: gra drużyny na kilku telefonach (moduł KapiRoom w src/vendor/)
 src/render/               tła, grafiki obiektów, wizualizacje (SVG)
 src/ui/                   ekrany, gra, panel nauczyciela, edytor
 ```

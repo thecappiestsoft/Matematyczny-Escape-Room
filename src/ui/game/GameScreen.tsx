@@ -4,7 +4,8 @@ import { useApp } from '../../app/context';
 import { finishGame } from '../../app/finish';
 import { play } from '../../audio/sound';
 import type { AnswerValue } from '../../engine/answers';
-import { enterRoom, escape, examine, getRoom, giveUp, submitAnswer, takeHint, tick, useItem, type GameEvent, type GameState, type Outcome } from '../../engine/game';
+import { runAction, type Action } from '../../engine/actions';
+import { getRoom, giveUp, tick, type GameEvent, type GameState, type Outcome } from '../../engine/game';
 import { lv } from '../../engine/level';
 import { formatTime } from '../../engine/report';
 import { THEMES } from '../../render/themes';
@@ -33,12 +34,15 @@ interface Floater { id: number; text: string; good: boolean }
 
 let seq = 0;
 
-export function GameScreen({ initial, scenario }: { initial: GameState; scenario: Scenario }) {
+/** Gra drużyny na kilku urządzeniach: stan przychodzi z pokoju, a ruchy idą do prowadzącego */
+export interface TeamGame { state: GameState; paused: boolean; mates: number; act: (a: Action) => Outcome; onLeave: () => void }
+
+export function GameScreen({ initial, scenario, team }: { initial: GameState; scenario: Scenario; team?: TeamGame }) {
   const app = useApp();
   const { settings, updateSettings } = app;
   const [state, setState] = useState(initial);
   const ref = useRef(initial);
-  const [modal, setModal] = useState<ModalState>(initial.elapsed === 0 ? { type: 'intro' } : null);
+  const [modal, setModal] = useState<ModalState>(initial.elapsed < (team ? 20 : 1) ? { type: 'intro' } : null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [floaters, setFloaters] = useState<Floater[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -83,17 +87,34 @@ export function GameScreen({ initial, scenario }: { initial: GameState; scenario
     ref.current = out.state;
     setState(out.state);
     handleEvents(out.events);
-    if (out.state.status === 'playing') repo.setSave(out.state);
+    if (out.state.status === 'playing' && !team) repo.setSave(out.state);
     return out;
-  }, [handleEvents]);
+  }, [handleEvents, team]);
+  const act = (a: Action) => apply((s) => (team ? team.act(a) : runAction(s, scenario, a)));
+
+  /* stan od prowadzącego: pokazujemy, co zrobiła reszta drużyny */
+  const remote = team?.state;
+  useEffect(() => {
+    if (!remote) return;
+    const old = ref.current;
+    ref.current = remote;
+    setState(remote);
+    for (const o of scenario.rooms.flatMap((r) => r.objects)) {
+      if (o.lock && remote.opened.includes(o.id) && !old.opened.includes(o.id)) pushToast(`${tx('Drużyna otworzyła', 'Your team opened')}: ${o.name}`, 'success');
+    }
+    const items = remote.collected.filter((i) => !old.collected.includes(i));
+    if (items.length) pushToast(`${tx('Drużyna znalazła', 'Your team found')}: ${items.map((i) => scenario.items[i]?.name ?? i).join(', ')}`, 'info');
+    if (remote.timedOut && !old.timedOut) setModal({ type: 'timeout' });
+    if (remote.status === 'won' && old.status === 'playing') { play('win'); setModal({ type: 'win' }); }
+  }, [remote, scenario, pushToast]);
 
   /* zakończenie gry */
   const finish = useCallback((s: GameState) => {
-    if (finished.current) return;
+    if (finished.current || team) return;
     finished.current = true;
     const { report, achievements } = finishGame(s, scenario);
     app.go({ name: 'result', report, achievements, scenarioId: scenario.id });
-  }, [app, scenario]);
+  }, [app, scenario, team]);
 
   useEffect(() => {
     if (state.status === 'ended') finish(state);
@@ -102,10 +123,10 @@ export function GameScreen({ initial, scenario }: { initial: GameState; scenario
   /* zegar – zatrzymuje się w menu pauzy i gdy karta jest ukryta */
   const paused = modal?.type === 'menu' || modal?.type === 'intro' || modal?.type === 'win' || state.status !== 'playing';
   useEffect(() => {
-    if (paused) return;
+    if (paused || team) return; // zegar drużyny w pokoju prowadzi komputer nauczyciela
     const id = setInterval(() => { if (!document.hidden) apply((s) => tick(s, 1)); }, 1000);
     return () => clearInterval(id);
-  }, [paused, apply]);
+  }, [paused, apply, team]);
 
   /* skróty klawiszowe */
   useEffect(() => {
@@ -132,7 +153,11 @@ export function GameScreen({ initial, scenario }: { initial: GameState; scenario
   const onObject = (o: GameObject) => {
     play('click');
     if (selected && o.lock?.type === 'item' && !ref.current.opened.includes(o.id)) {
-      const out = apply((s) => useItem(examine(s, scenario, o.id).state, scenario, o.id, selected));
+      const out = apply((s) => {
+        const item = selected;
+        if (team) { team.act({ do: 'look', obj: o.id }); return team.act({ do: 'use', obj: o.id, item }); }
+        return runAction(runAction(s, scenario, { do: 'look', obj: o.id }).state, scenario, { do: 'use', obj: o.id, item });
+      });
       if (out.state.opened.includes(o.id)) {
         setMessage(o.onOpen?.message ? lv(o.onOpen.message, level) : null);
         setSelected(null);
@@ -142,7 +167,7 @@ export function GameScreen({ initial, scenario }: { initial: GameState; scenario
     }
     setSelected(null);
     const before = ref.current.opened.length;
-    const out = apply((s) => examine(s, scenario, o.id));
+    const out = act({ do: 'look', obj: o.id });
     setMessage(out.state.opened.length > before && o.onOpen?.message ? lv(o.onOpen.message, level) : null);
     setModal({ type: 'object', id: o.id });
   };
@@ -151,7 +176,7 @@ export function GameScreen({ initial, scenario }: { initial: GameState; scenario
 
   const onAnswer = (v: AnswerValue): boolean => {
     if (!currentObj) return false;
-    const out = apply((s) => submitAnswer(s, scenario, currentObj.id, v) as Outcome);
+    const out = act({ do: 'answer', obj: currentObj.id, value: v });
     const ok = out.state.opened.includes(currentObj.id);
     if (ok) setMessage(currentObj.onOpen?.message ? lv(currentObj.onOpen.message, level) : tx('Udało się!', 'Done!'));
     return ok;
@@ -159,21 +184,21 @@ export function GameScreen({ initial, scenario }: { initial: GameState; scenario
 
   const onUseItem = (itemId: string) => {
     if (!currentObj) return;
-    const out = apply((s) => useItem(s, scenario, currentObj.id, itemId));
+    const out = act({ do: 'use', obj: currentObj.id, item: itemId });
     if (out.state.opened.includes(currentObj.id)) setMessage(currentObj.onOpen?.message ? lv(currentObj.onOpen.message, level) : null);
   };
 
   const onDoor = () => {
     if (!currentObj?.door) return;
     if ('exit' in currentObj.door) {
-      const out = apply((s) => escape(s));
+      const out = act({ do: 'exit' });
       setModal({ type: 'win' });
       setTimeout(() => finish(out.state), settings.reducedMotion ? 300 : 2600);
       return;
     }
     const to = currentObj.door.to;
     setModal(null);
-    apply((s) => enterRoom(s, scenario, to));
+    act({ do: 'go', room: to });
   };
 
   const limit = state.config.timeLimit;
@@ -226,20 +251,21 @@ export function GameScreen({ initial, scenario }: { initial: GameState; scenario
             </button>
           ))}
         </div>
+        {team && <span className="inventory-team" title={tx('Osoby w drużynie', 'People in the team')}>👥 {team.mates}</span>}
         <span className="inventory-progress">{tx('Zagadki', 'Puzzles')}: {Object.values(state.puzzles).filter((p) => p.solved).length} • {tx('Pokoje', 'Rooms')}: {state.completedRooms.length}/{scenario.rooms.length}</span>
       </footer>
 
       {modal?.type === 'object' && currentObj && (
         <ObjectModal state={state} scenario={scenario} obj={currentObj} message={message}
           onClose={() => { setModal(null); setMessage(null); }}
-          onAnswer={onAnswer} onHint={(pid) => apply((s) => takeHint(s, scenario, pid))} onUseItem={onUseItem} onDoor={onDoor} />
+          onAnswer={onAnswer} onHint={(pid) => act({ do: 'hint', puzzle: pid })} onUseItem={onUseItem} onDoor={onDoor} />
       )}
       {modal?.type === 'journal' && <Journal state={state} scenario={scenario} onClose={() => setModal(null)} />}
-      {modal?.type === 'map' && <MapModal state={state} scenario={scenario} onClose={() => setModal(null)} onTravel={(r) => { setModal(null); apply((s) => enterRoom(s, scenario, r)); }} />}
+      {modal?.type === 'map' && <MapModal state={state} scenario={scenario} onClose={() => setModal(null)} onTravel={(r) => { setModal(null); act({ do: 'go', room: r }); }} />}
       {modal?.type === 'hint' && <HintPicker state={state} scenario={scenario} onClose={() => setModal(null)} onPick={(o) => {
         setModal(null);
         const r = scenario.rooms.find((x) => x.objects.includes(o));
-        if (r && r.id !== ref.current.roomId) apply((s) => enterRoom(s, scenario, r.id));
+        if (r && r.id !== ref.current.roomId) act({ do: 'go', room: r.id });
         onObject(o);
       }} />}
       {modal?.type === 'intro' && (
@@ -262,14 +288,14 @@ export function GameScreen({ initial, scenario }: { initial: GameState; scenario
               <p>{tx('Limit czasu się skończył – ale spokojnie, nic się nie stało! Możesz dokończyć ucieczkę bez punktów za czas.', 'The time limit has run out – but don’t worry, that’s fine! You can finish the escape without time points.')}</p>
               <div className="btn-row">
                 <button className="btn btn--primary" onClick={() => setModal(null)}>{tx('Graj dalej', 'Keep playing')}</button>
-                <button className="btn" onClick={() => finish(giveUp(ref.current))}>{tx('Zakończ i zobacz wynik', 'Finish and see the result')}</button>
+                {!team && <button className="btn" onClick={() => finish(giveUp(ref.current))}>{tx('Zakończ i zobacz wynik', 'Finish and see the result')}</button>}
               </div>
             </>
           ) : <p>{tx('Limit czasu się skończył. Za chwilę zobaczysz swój wynik i raport.', 'The time limit has run out. Your result and report will appear in a moment.')}</p>}
         </Modal>
       )}
       {modal?.type === 'menu' && (
-        <Modal title={`⚙️ ${tx('Menu gry (pauza)', 'Game menu (paused)')}`} onClose={() => setModal(null)}>
+        <Modal title={`⚙️ ${team ? tx('Menu gry', 'Game menu') : tx('Menu gry (pauza)', 'Game menu (paused)')}`} onClose={() => setModal(null)}>
           <div className="settings-list">
             <div className="toggle">{tx('Język', 'Language')}: <LangSwitch lang={settings.lang} onChange={app.switchLang} /></div>
             <div className="toggle">{tx('Motyw', 'Theme')}: <ThemeSwitch theme={settings.theme} onChange={(t) => updateSettings({ theme: t })} /></div>
@@ -279,13 +305,18 @@ export function GameScreen({ initial, scenario }: { initial: GameState; scenario
             <label className="toggle"><input type="checkbox" checked={settings.presentation} onChange={(e) => updateSettings({ presentation: e.target.checked })} /> {tx('Widok prezentacyjny (tablica / projektor)', 'Presentation view (whiteboard / projector)')}</label>
             <label className="toggle"><input type="checkbox" checked={settings.highContrast} onChange={(e) => updateSettings({ highContrast: e.target.checked })} /> {tx('Wysoki kontrast', 'High contrast')}</label>
           </div>
-          <p className="muted small">{tx('Skróty: J – dziennik, M – mapa, H – obiekty, Esc – menu. Gra zapisuje się automatycznie.', 'Shortcuts: J – journal, M – map, H – objects, Esc – menu. The game saves automatically.')}</p>
+          <p className="muted small">{tx('Skróty: J – dziennik, M – mapa, H – obiekty, Esc – menu.', 'Shortcuts: J – journal, M – map, H – objects, Esc – menu.')} {team ? tx('Czas płynie też w menu.', 'The clock keeps running in the menu.') : tx('Gra zapisuje się automatycznie.', 'The game saves automatically.')}</p>
           <div className="btn-row">
             <button className="btn btn--primary" onClick={() => setModal(null)}>{tx('Wróć do gry', 'Back to the game')}</button>
+{team ? <ConfirmButton className="btn" label={tx('Wyjdź z pokoju', 'Leave the room')} confirmLabel={tx('Na pewno? Kliknij ponownie', 'Sure? Click again')} onConfirm={team.onLeave} /> : <>
             <button className="btn" onClick={() => { repo.setSave(ref.current); app.go({ name: 'home' }); }}>{tx('Zapisz i wyjdź do menu', 'Save and exit to menu')}</button>
             <ConfirmButton className="btn btn--danger" label={tx('Zakończ grę i pokaż raport', 'End game and show report')} confirmLabel={tx('Na pewno zakończyć? Kliknij ponownie', 'Really end? Click again')} onConfirm={() => finish(giveUp(ref.current))} />
+            </>}
           </div>
         </Modal>
+      )}
+      {team?.paused && modal?.type !== 'win' && (
+        <div className="pause-overlay" role="alertdialog" aria-label={tx('Pauza', 'Paused')}><strong>⏸ {tx('Pauza', 'Paused')}</strong><p>{tx('Osoba prowadząca zatrzymała grę. Czas stoi.', 'The teacher has paused the game. The clock is stopped.')}</p></div>
       )}
       {modal?.type === 'win' && (
         <div className="win-overlay" role="status">

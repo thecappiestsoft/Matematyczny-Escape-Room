@@ -4,6 +4,7 @@ import { LEVEL_DESCRIPTIONS, LEVEL_NAMES } from '../../data/topics';
 import { formatTime } from '../../engine/report';
 import { repo } from '../../storage/repo';
 import type { Level } from '../../types';
+import { showDialog } from '../../net/room';
 import { RoomThumb } from '../common';
 import { LangSwitch } from '../LangSwitch';
 import { ThemeSwitch } from '../ThemeSwitch';
@@ -71,12 +72,13 @@ export function HomeScreen() {
           </button>
           <button className="mode-card" onClick={() => app.go({ name: 'teacher', tab: 'class' })}>
             <span className="mode-icon">🏫</span><strong>{tx('Tryb klasowy', 'Class mode')}</strong>
-            <small>{tx('Nauczyciel uruchamia scenariusz dla drużyn i porównuje ich wyniki na tablicy.', 'The teacher runs a scenario for teams and compares their results on the board.')}</small>
+            <small>{tx('Drużyny grają kolejno na jednym komputerze albo wszystkie naraz na własnych telefonach. Wyniki widać na tablicy.', 'Teams take turns on one computer or all play at once on their own phones. The board shows the results.')}</small>
           </button>
         </div>
       </section>
 
       <section className="home-links">
+        <button className="btn" onClick={() => showDialog('join')}>📱 {tx('Mam kod pokoju', 'I have a room code')}</button>
         <button className="btn" onClick={() => app.go({ name: 'history' })}>🏆 {tx('Osiągnięcia i historia', 'Achievements and history')}</button>
         <button className="btn" onClick={() => app.go({ name: 'teacher' })}>👩‍🏫 {tx('Panel nauczyciela', 'Teacher panel')}</button>
         <label className="toggle inline"><input type="checkbox" checked={!settings.muted} onChange={(e) => updateSettings({ muted: !e.target.checked })} /> {tx('Dźwięki', 'Sound')}</label>

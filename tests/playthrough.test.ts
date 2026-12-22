@@ -4,6 +4,7 @@ declare const process: { exit(code: number): never };
  * Uruchom: npm test */
 import { BUILTIN_SCENARIOS, builtinScenarios, EN_OVERLAYS } from '../src/data/scenarios/index';
 import { setLang } from '../src/i18n';
+import { isAllowed, runAction, type Action } from '../src/engine/actions';
 import { checkAnswer, parseNumber, sampleSolution, type AnswerValue } from '../src/engine/answers';
 import { examine, lockRemaining, newGame, submitAnswer, takeHint, tick, useItem } from '../src/engine/game';
 import { autoplay, validateScenario } from '../src/engine/validate';
@@ -218,6 +219,27 @@ for (const sc of BUILTIN_SCENARIOS.filter((x) => !x.comingSoon)) {
   const bad = useItem(s, sc, 'k_drzwi', 'karta_biblio');
   ok(bad.state === s, 'nieposiadany przedmiot nic nie zmienia');
   ok(lv({ sp: 1, lo: 2, tech: 3 }, 'lo') === 2, 'rozwiązywanie wartości poziomu');
+}
+
+/* ---------- gra drużyny na kilku urządzeniach: ruchy z sieci ---------- */
+{
+  const sc = BUILTIN_SCENARIOS[0];
+  const cfg: SessionConfig = { scenarioId: sc.id, level: 'sp', mode: 'class', timeLimit: 30, timeoutBehavior: 'continue', hintLimit: null, includeBonus: true, playerName: 'T' };
+  let s = newGame(cfg, sc, DEFAULT_SCORING);
+  const next = sc.rooms[1].id;
+  ok(!isAllowed(s, sc, { do: 'exit' }), 'sieć: nie da się uciec przez zamknięte wyjście');
+  ok(!isAllowed(s, sc, { do: 'go', room: next }), 'sieć: nie da się przejść przez zamknięte drzwi');
+  ok(!isAllowed(s, sc, { do: 'look', obj: sc.rooms[1].objects[0].id }), 'sieć: obiekt z nieodwiedzonego pomieszczenia jest niedostępny');
+  ok(!isAllowed(s, sc, { do: 'hint', puzzle: 'nie_ma' }), 'sieć: nieznana zagadka');
+  ok(!isAllowed(s, sc, { do: 'answer', obj: 'k_tablica', value: { a: 1 } as unknown as string }), 'sieć: odpowiedź w złym formacie');
+  ok(!isAllowed(s, sc, { do: 'cokolwiek' } as unknown as Action), 'sieć: nieznany ruch');
+  const p = getPuzzle(sc, 'szuflada', 'sp');
+  for (const a of [{ do: 'answer', obj: 'k_biurko', value: sampleSolution(p) }, { do: 'use', obj: 'k_drzwi', item: 'klucz_mosiezny' }, { do: 'go', room: next }] as Action[]) {
+    ok(isAllowed(s, sc, a), `sieć: ruch ${a.do} jest dozwolony`);
+    s = runAction(s, sc, a).state;
+  }
+  ok(s.roomId === next && s.visitedRooms.includes(next), 'sieć: drużyna w następnym pomieszczeniu');
+  ok(!isAllowed({ ...s, status: 'ended' }, sc, { do: 'go', room: next }), 'sieć: po końcu gry nie ma ruchów');
 }
 
 console.log(`\n${checks - failures}/${checks} testów zaliczonych`);
