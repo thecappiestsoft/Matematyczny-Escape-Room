@@ -68,7 +68,7 @@ src/engine/report.ts      raport edukacyjny; achievements.ts – osiągnięcia; 
 src/storage/repo.ts       interfejs Repository + LocalRepository (łatwa wymiana na backend)
 src/engine/actions.ts     ruchy gracza jako dane i sprawdzanie ruchów z sieci
 src/net/transport.ts      zapis wyników lekcji
-src/net/room.ts           pokój klasy: gra drużyny na kilku telefonach (moduł KapiRoom w src/vendor/)
+src/net/room.ts           pokój klasy: gra drużyny na kilku telefonach (moduł CappyRoom w src/vendor/)
 src/render/               tła, grafiki obiektów, wizualizacje (SVG)
 src/ui/                   ekrany, gra, panel nauczyciela, edytor
 ```

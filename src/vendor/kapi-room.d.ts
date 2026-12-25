@@ -1,4 +1,4 @@
-/** Typy tylko tych części modułu KapiRoom, których używa ta gra. */
+/** Typy tylko tych części modułu CappyRoom, których używa ta gra. */
 export interface KrPerson { id: string; nick: string; team: string | null; pilot: boolean; online: boolean }
 export interface KrTeam { id: string; name: string; color: string; /** osoby w drużynie (na telefonie) */ n?: number }
 export interface KrMessage { from: string; person: KrPerson; type: string; data: unknown; reply(v?: unknown): void; reject(text: string): void }

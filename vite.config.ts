@@ -9,7 +9,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 // `npm run build`        -> standardowy build (dist/)
 // `npm run build:single` -> cała gra w jednym pliku HTML (dist-single/app.html)
 // `npm run build:pages`  -> build:single + skopiowanie wyniku do ./index.html
-/** KapiRoom w przeglądarce ma ustawić globalThis.KapiRoom. Bez tego esbuild bierze `module.exports` za CommonJS. */
+/** CappyRoom w przeglądarce ma ustawić globalThis.CappyRoom. Bez tego esbuild bierze `module.exports` za CommonJS. */
 const kapiRoom = {
   name: 'kapi-room',
   transform: (code: string, id: string) => (/vendor[\\/]kapi-room\.js/.test(id) ? { code: code.replace("typeof module === 'object' && module.exports", 'false'), map: null } : undefined),

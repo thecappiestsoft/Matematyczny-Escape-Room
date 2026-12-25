@@ -1,5 +1,5 @@
 /* =========================================================================
- * Pokój klasy (KapiRoom): drużyny grają na własnych telefonach lub tabletach.
+ * Pokój klasy (CappyRoom): drużyny grają na własnych telefonach lub tabletach.
  *
  * Każda drużyna ma JEDNĄ grę. Prowadzi ją komputer nauczyciela (silnik to czyste
  * funkcje), a telefony wysyłają ruchy. Telefon wykonuje swój ruch od razu,
@@ -19,7 +19,7 @@ import '../vendor/kapi-room.js';
 import type { KapiRoomApi, KrGuest, KrHost, KrMessage } from '../vendor/kapi-room.js';
 import { classTransport } from './transport';
 
-export const KapiRoom = (globalThis as unknown as { KapiRoom: KapiRoomApi }).KapiRoom;
+export const CappyRoom = (globalThis as unknown as { CappyRoom: KapiRoomApi }).CappyRoom;
 
 /** To widzą wszystkie telefony */
 export interface Shared {
@@ -50,10 +50,10 @@ export function roomOptions(): object {
   return o;
 }
 
-const fail = (e: unknown) => set({ busy: false, error: KapiRoom.errorText(e, getLang()) });
+const fail = (e: unknown) => set({ busy: false, error: CappyRoom.errorText(e, getLang()) });
 export const clearError = () => set({ error: '' });
 export function showDialog(dialog: View['dialog']) {
-  const problem = dialog && KapiRoom.support();
+  const problem = dialog && CappyRoom.support();
   if (problem) fail(problem); else set({ dialog });
 }
 
@@ -184,10 +184,10 @@ export function bindLesson(session: ClassSession, sc: Scenario) {
 
 export async function openRoom(session: ClassSession, sc: Scenario) {
   if (view.busy || view.host) return;
-  const problem = KapiRoom.support();
+  const problem = CappyRoom.support();
   if (problem) return fail(problem);
   set({ busy: true });
-  try { attachHost(await KapiRoom.create(roomOptions())); bindLesson(session, sc); } catch (e) { fail(e); }
+  try { attachHost(await CappyRoom.create(roomOptions())); bindLesson(session, sc); } catch (e) { fail(e); }
 }
 
 export function startLesson() { if (live) { live.phase = 'run'; live.paused = false; shareState(); onPeople(); } }
@@ -300,9 +300,9 @@ export function leaveRoom() {
  *  Zwraca lekcję, którą prowadzi ten komputer. */
 export async function bootRoom(find: (id: string) => Scenario | undefined): Promise<string | null> {
   findScenario = find;
-  if (KapiRoom.support()) return null;
+  if (CappyRoom.support()) return null;
   try {
-    const h = await KapiRoom.resumeHost(roomOptions());
+    const h = await CappyRoom.resumeHost(roomOptions());
     if (h) {
       const saved = h.hostData as Live | null;
       const sc = saved && (saved.custom ?? find(saved.session.scenarioId));
@@ -313,10 +313,10 @@ export async function bootRoom(find: (id: string) => Scenario | undefined): Prom
       onPeople();
       return saved.session.id;
     }
-    const g = await KapiRoom.resumeJoin(roomOptions());
+    const g = await CappyRoom.resumeJoin(roomOptions());
     if (g) { attachGuest(g); return null; }
   } catch (e) { fail(e); }
-  if (KapiRoom.parseJoin(location.hash)) showDialog('join');
+  if (CappyRoom.parseJoin(location.hash)) showDialog('join');
   return null;
 }
 /** Po zmianie języka lub dodaniu scenariusza telefon i komputer szukają na nowej liście */
