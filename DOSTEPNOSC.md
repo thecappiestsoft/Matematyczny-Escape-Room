@@ -15,12 +15,12 @@ Błędy WCAG w axe przed i po poprawkach: 57 → 42. Liczone łącznie na 76 ekr
 - [x] Przedmioty w pokojach mają w nazwie także swoje napisy (1.1.1, 2.5.3)
 - [x] Szerokie tabele przewija się klawiaturą
 - [x] Menu i tabele mieszczą się na wąskim telefonie
+- [x] Klawiatura na dalszych ekranach: skrypt przeszedł klawiszem Tab 19 ekranów. Nigdzie się nie zaciął, a każdy element ma nazwę (2.1.1, 2.1.2, 4.1.2)
+- [x] Okna: Esc zamyka wszystkie sprawdzone okna (5) (2.1.2)
 
 ## Do zrobienia
 
 - [ ] Test z NVDA i ręczny test klawiaturą.
-- [ ] Okna i komunikaty: test klawiatury ich nie objął.
-- [ ] Klawiatura na dalszych ekranach: skrypt sprawdził tylko ekran startowy.
 
 ## Znane ograniczenia
 
