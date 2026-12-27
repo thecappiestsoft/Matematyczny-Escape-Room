@@ -5,4 +5,5 @@ h1:focus, h2:focus { outline: none; }
 #a11y-polite { position: fixed; left: 0; top: 0; }
 main:focus, [role=main]:focus { outline: none; }
 th { position: relative; }
+svg[tabindex]:focus-visible, canvas[tabindex]:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; }
 .table-wrap { max-width: 100%; overflow-x: auto; } @media (max-width: 480px) { .panel, .panel > *, .field, .field > * { min-width: 0; max-width: 100%; } .field input:not(.sr-only):not([type=radio]):not([type=checkbox]), .field select, .field textarea { width: 100%; } input.sr-only { max-width: 1px; min-width: 0; }  .screen, main { grid-template-columns: minmax(0, 1fr); } }
