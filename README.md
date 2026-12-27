@@ -74,3 +74,7 @@ src/ui/                   ekrany, gra, panel nauczyciela, edytor
 ```
 
 Nowy scenariusz = nowy obiekt `Scenario` (plik w `src/data/scenarios/` lub edytor nauczyciela / import JSON).
+
+## Dostępność
+
+Stan dostępności (WCAG 2.2 AA) opisuje [DOSTEPNOSC.md](DOSTEPNOSC.md).
