@@ -29,7 +29,7 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const scenarios = useMemo(() => [...builtinScenarios(), ...custom], [custom, settings.lang]);
 
-  useEffect(() => { document.title = tx('Matematyczny Escape Room', 'Maths Escape Room'); }, [settings.lang]);
+  useEffect(() => { document.title = tx('Matematyczny Escape Room – gra przygodowa z zadaniami z matematyki', 'Maths Escape Room – an adventure game with maths puzzles'); }, [settings.lang]);
 
   useEffect(() => { setMuted(settings.muted); }, [settings.muted]);
   useEffect(() => {
@@ -115,7 +115,7 @@ export default function App() {
           </>}
           <RoomDialogs />
         </main>
-        <footer className="app-footer"><a href="https://cappysoft.pl" target="_blank" rel="noopener" style={{ color: 'inherit', textDecoration: 'none' }}>© 2026 CappySoft.pl</a></footer>
+        <footer className="app-footer"><a href="https://cappysoft.pl" target="_blank" rel="noopener" style={{ color: 'inherit', textDecoration: 'none' }}>© 2026 CappySoft.pl</a><a className="cs-o" href="https://cappysoft.pl/2026/11/08/matematyczny-escape-room/" target="_blank" rel="noopener"><span lang="pl">O aplikacji na CappySoft.pl</span><span lang="en">About this app on CappySoft.pl</span></a></footer>
       </div>
     </AppContext.Provider>
   );
